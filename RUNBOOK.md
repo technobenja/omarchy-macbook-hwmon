@@ -32,6 +32,14 @@ accent**, **critical = bar urgent**:
   reading with the kernel's — see the table), FAN (actual · target, `Control: SMC auto |
   mbpfan | manual`), CPU (package, cores, throttle), SMC SENSORS (N VALID),
   `Invalid sensors: 7 (TH0C, …)`.
+- **Companion icon** (1.4.0, optional) — header, far right, only while
+  `$XDG_RUNTIME_DIR/flipper-hwmon/status.json` is < 5 s old, `schema 1`,
+  `link: "up"`. Monitor-dashboard glyph idle/lit, monitor-off glyph paused; a
+  caption (`Nm` / `on`) appears under it only while lit. Tooltip names the
+  state; click runs `flipper-hwmon wake` (must be on the shell's `PATH`).
+  Keyboard: ← past the first page tab selects it, → returns, Enter/Space
+  activates. No file, stale file, other schema or link down → no icon, no
+  header change.
 - **System** — LOAD, PER CORE, MEMORY, DISK, NETWORK, **BACKUPS** (Home
   snapshots, NAS backup). The recovery rows, wherever they sit:
 
@@ -82,7 +90,7 @@ schema — check `journalctl --user -u hwmon.service -n 20` and re-run.
 ```
 cd ~/dev/hwmon && git pull --ff-only
 python3 -m unittest discover -s tests -t .      # expect: Ran 474 tests … OK
-node plugin/js_tests.mjs                          # expect: 660 passed, 0 failed
+node plugin/js_tests.mjs                          # expect: 797 passed, 0 failed
 omarchy plugin validate plugin/techno.hwmon
 ./install.sh
 systemctl --user restart hwmon.service            # MUST after any Python change

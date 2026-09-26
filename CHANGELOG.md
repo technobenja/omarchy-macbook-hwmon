@@ -4,6 +4,30 @@ Semver. The version lives in three places that must agree:
 `hwmon/__init__.py` (`__version__`), `plugin/techno.hwmon/manifest.json`
 (`version`), and this file.
 
+## 1.4.0 — 2026-09-26
+
+Optional companion control (spec v8, icon redesign v8.1). Widget only; the
+collector, snapshot schema (4) and CLI are unchanged. 797 widget tests.
+
+- The popup header shows a monitoring-glyph icon at its far right when an
+  optional companion writes `$XDG_RUNTIME_DIR/flipper-hwmon/status.json`
+  (`schema 1`, < 5 s old, `link: "up"`): idle/lit is a monitor-dashboard
+  glyph, paused a monitor-off glyph (both in the bar's Nerd Font). Lit shows a
+  caption under the icon (`Nm` or `on`); a tooltip names every state
+  ("Light Flipper (5 min)", "Lit · Nm left — click to extend", "Paused —
+  click to resume"). Click always runs `flipper-hwmon wake` (argv, no shell)
+  and dips the icon's opacity briefly for feedback. Reachable from the
+  keyboard: ← past the first page tab selects it, → returns, Enter/Space
+  activates.
+- No file, an unparseable file, another schema, a stale or far-future `ts`, or
+  link down → no icon and an unchanged header: without the companion the
+  popup is exactly 1.3.1's.
+- `plugin/techno.hwmon/Flipper.js` is pure and covers every state
+  (`{visible, label, state, caption, tooltip}`), tested in `js_tests.mjs`.
+- v8.1 amendment replaces the original v8 F3 full-width "Light Flipper"
+  button (owner: an icon control reads better than a full-width row; see
+  `specs/spec.md`).
+
 ## 1.3.1 — 2026-09-25
 
 Layout only (owner feedback on 1.3.0): the System page's RECOVERY section

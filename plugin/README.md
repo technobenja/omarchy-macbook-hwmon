@@ -31,7 +31,10 @@ that `hwmon.service` writes once a second and never talks to hardware itself.
   throttle counts and "throttled < 60 s", every valid SMC sensor, invalid-sensor
   count; *System* — load, per-core usage + freq, RAM/swap,
   disk and network rates. The header always shows the snapshot age; when stale it
-  says why and dims the last values.
+  says why and dims the last values. When an optional companion is present
+  (v8.1), a monitoring-glyph icon sits at the header's far right — a keyboard
+  stop of its own (←/→ past the first page tab) — with a small caption under
+  it while lit and a tooltip naming the state; click runs `flipper-hwmon wake`.
 
 ## Files
 
@@ -43,7 +46,8 @@ that `hwmon.service` writes once a second and never talks to hardware itself.
 | `StatRow.qml`, `Meter.qml` | small row / gauge components |
 | `Thresholds.js` | the single threshold table (A8/M7), the A13/A15 rules, the saturation sustain tracker, and the 5 s stale bound (A9) |
 | `Format.js` | pure snapshot → text logic (null-safe; testable outside the shell) |
-| `../js_tests.mjs` | node tests of `Format.js` / `Thresholds.js` against the fixture: `node plugin/js_tests.mjs` |
+| `Flipper.js` | optional companion icon control (spec v8, icon amendment v8.1): companion `status.json` text → `{visible, label, state, caption, tooltip}`; hidden unless fresh, schema 1, link up |
+| `../js_tests.mjs` | node tests of `Format.js` / `Thresholds.js` / `Flipper.js` against the fixture: `node plugin/js_tests.mjs` |
 
 ## IPC
 

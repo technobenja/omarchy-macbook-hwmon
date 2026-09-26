@@ -1223,3 +1223,141 @@ status row; friendlier text for the job's reason codes.
 
 **1.3.0** (master `ee459fa`, tag `v1.3.0`, GitHub release latest at 15:18 UTC): deployed 08:07 PDT, post-copy gate `staged=ok`, shell PID 502643 → 898166. A1 `stale:false` 0.8 s, control `hwmon —` → recovered +2 s; A2 schema 4, nas_backup `fresh` 36,584 s vs file 36,604 s (60 s cache), home `fresh`, upower `ok`; **A3 FOUND A REGRESSION:** the longer UPower value elided its label to "UPower vs ba…" → label "UPower check" (`6dfc8f2`), reinstalled, re-screenshot clean; A4 new PID + IPC, 0 warnings; **A5 (independent monitoring agent): CPU 0.88 % over 328.7 s (≤ 1.2 %), VmRSS 26.6 MB (≤ 40 MB)**, PID stable; A6 identical; A7 scrub clean on the tree and the notes. Final advisor go/no-go: **GO**. Logged, not fixed: the startup `raw_points_for_events` scan took 1.26 s over 74,945 rows (existing behaviour); the README has named iFixit since v1.0.
 **1.3.1** (master `2ff02c1`, tag `v1.3.1`, GitHub release latest): the owner's layout feedback, as v7 above. Gate `staged=ok`, shell PID 902513 → 906740, IPC `stale:false` 0.2 s, package identical, 0 warnings, A7 clean. A3 screenshots: System BACKUPS = Home snapshots + NAS backup; Hardware BATTERY ends with a full-width "UPower check", not elided. **Logged for later:** on that same page "Charge 105 %" (capacity vs *design*) sits above "battery 100.0 %" (charge_now/charge_full) — both correct, possibly puzzling; consider labelling Charge "vs design".
+
+---
+
+# v8 — release 1.4.0: optional companion button (DRAFT, 2026-09-26) · delta
+
+**Why:** an optional companion service (not part of this repo) can light an
+external display on request. It writes `$XDG_RUNTIME_DIR/flipper-hwmon/status.json`
+about once a second (atomic rename; removed on a clean stop) and exposes
+`flipper-hwmon wake`. The popup gets one button for it. Widget only: collector,
+snapshot schema 4 and CLI are unchanged.
+
+Companion contract (owned by the companion; mirrored here only as what the widget reads):
+`{"schema": 1, "version": "…", "ts": <epoch s>, "link": "up"|"down", "lit_until": 0|-1|<epoch s>, "paused_until": 0|<epoch s>}`.
+
+## ADDED
+- **F1 — Visibility.** New pure `plugin/techno.hwmon/Flipper.js`,
+  `button(text, nowMs) → {visible, label}`. `Widget.qml` watches the file with a
+  `FileView` (same pattern as `latest.json`; the 1 s timer re-reads it while the
+  button is hidden, re-arming the watch after a rename or removal).
+  - **WHEN** the text parses as an object **AND** `schema === 1` **AND**
+    `-5 < now − ts < 5` s **AND** `link === "up"` **AND** `lit_until` and
+    `paused_until` are numbers **THEN** the button is visible.
+  - **WHEN** anything else (no file, empty, not JSON, other schema, stale or
+    far-future `ts`, `link` down or missing, a non-number field) **THEN** no
+    button and no gap (a `Column` skips invisible children): a user without the
+    companion sees exactly the 1.3.1 popup.
+- **F2 — Label** (evaluated in this order): `paused_until > now` → `Paused`
+  (a click resumes); `lit_until === -1` → `Lit · on`; `lit_until > now` →
+  `Lit · Nm`, N = whole minutes remaining, at least 1 (a static label, re-judged
+  on the widget's 1 s clock; no separate countdown); otherwise `Light Flipper`.
+- **F3 — Action and placement.** The theme's `Button` (bordered, bar foreground,
+  as the page switch; no hard-coded colour), full width, **above the page
+  switch**: it is an action, not a third page, and it stays reachable without
+  scrolling on the long Hardware page. Click runs `Process` argv
+  `["flipper-hwmon", "wake"]` (no shell); a click while one runs is ignored.
+
+## Acceptance (v8)
+| # | check | expected | control that must go red |
+|---|---|---|---|
+| B1 | `node plugin/js_tests.mjs` | all pass, incl. the F1/F2 block | removing the `< 5 s` bound fails the stale cases; removing the schema check fails the wrong-schema cases (both observed red, then restored) |
+| B2 | live, companion stopped / file absent | popup identical to 1.3.1 (no button, no gap) | — |
+| B3 | live, companion running | button visible; click → companion reports lit, label `Lit · Nm` or `Lit · on` | stop the companion → button gone within ~5 s |
+| B4 | journal after the shell restart | no QML warning naming the plugin | — |
+| B5 | public scrub | prints nothing | a planted lab-hostname line matches |
+
+Version 1.4.0 in the three places. Deploy: `install.sh` then a full shell
+restart (the popup QML is cached).
+
+---
+
+# v8.1 — icon control amendment (DRAFT, 2026-09-26) · delta
+
+**Why:** owner feedback before release — a full-width "Light Flipper" button
+crowded the popup for something that happens rarely; the header already has
+room at its far right (the WiFi panel's hero-icon precedent). This amends F3
+only; F1's visibility contract and F2's state logic are unchanged in
+substance, only widened to hand the view pre-computed fields instead of
+re-deriving them. **F3 (full-width button, above the page switch) is
+withdrawn** and replaced by the icon control below.
+
+## AMENDED
+- **F1 (unchanged contract, wider return).** `button(text, nowMs)` now
+  returns `{visible, label, state, caption, tooltip}`. `state` is
+  `"hidden" | "idle" | "lit" | "paused"` — the view reads state from this
+  field alone, never by re-testing `lit_until`/`paused_until` itself.
+  `label` is kept for continuity but no longer rendered directly; `caption`
+  and `tooltip` are new. The hidden sentinel (`state: "hidden"`, empty
+  `label`/`caption`/`tooltip`) is a fixed shape, so a user without the
+  companion still gets an unchanged header.
+- **F2 (unchanged label order, new per-state fields).**
+  | state | label (unchanged) | caption (under the icon) | tooltip |
+  |---|---|---|---|
+  | idle | `Light Flipper` | *(none)* | `Light Flipper (5 min)` |
+  | lit, timed | `Lit · Nm` | `Nm` | `Lit · Nm left — click to extend` |
+  | lit, indefinite | `Lit · on` | `on` | `Lit · on — click to extend` |
+  | paused | `Paused` | *(none)* | `Paused — click to resume` |
+
+## REMOVED
+- F3's full-width bordered `Button` above the page switch.
+
+## ADDED
+- **F3′ — Icon control, header far right.** `PanelActionButton` (the WiFi
+  hero-action precedent), icon-only, `fontSize: Style.font.subtitle * 1.5`,
+  bar font family. `headerValue`'s right anchor moves to the icon's left
+  (`Style.space(8)` margin) only while the icon is visible; otherwise
+  anchored to `parent.right` exactly as before F1 — the "unchanged header"
+  guarantee is a layout fact, not just a hidden state.
+  - **Glyph.** A monitoring glyph, not a bolt, chosen to read as "a small
+    display with a chart on it" (the Flipper's own screen: a big
+    temperature, a filled area graph, bars) — never guessed from memory,
+    proven present in the bar's resolved font (`fc-match monospace` →
+    JetBrainsMono Nerd Font) with both `fc-list ':charset=<hex>'` and a
+    fontTools cmap dump:
+    - idle / lit: `nf-md-monitor_dashboard`, U+F0A07.
+    - paused: `nf-md-monitor_off`, U+F0D90.
+    - Considered and rejected: `nf-md-chart_areaspline` (U+F0127) — the
+      truest graph shape, but at bar icon size it has no screen/frame
+      around it and reads as "a chart", not "a monitoring device";
+      `nf-md-desktop_mac_dashboard` (U+F09E8) — same dashboard content as
+      the chosen glyph but on an all-in-one stand, reading as "a computer"
+      rather than a generic small screen.
+  - **Colour.** idle: `root.foreground` at reduced opacity (0.6). lit:
+    `root.warnColor` (`Color.accent`), full opacity. paused:
+    `root.mutedColor`, full opacity (`monitor_off`'s slash already carries
+    the "off" read; the muted hue is enough).
+  - **Caption.** A `Text` directly under the icon, `Style.font.caption`,
+    muted colour, holding the state's `caption` field (empty idle/paused).
+    Its height is reserved unconditionally (`Style.font.caption + 2`)
+    whenever the icon is visible, so switching idle → lit → paused never
+    changes the header's height.
+  - **Tooltip.** The state's `tooltip` field, shown via
+    `PanelActionButton`'s own `PanelToolTip`.
+  - **Click.** Always `Process` argv `["flipper-hwmon", "wake"]` (unchanged
+    from F3); ignored while one is running. A ~250 ms opacity dip
+    (independent of the state-driven opacity) gives feedback during the
+    ~1 s before `status.json` updates.
+  - **Keyboard.** Folded into the existing page-tab cursor rather than a
+    separate focus model: **Left** from the first page tab selects the
+    icon; **Right** while the icon is focused returns to the first tab;
+    **Enter/Space** activates it (runs the same click path). Hovering a
+    page tab (mouse) clears icon focus, and vice versa, so exactly one
+    header control shows `hasCursor` at a time. When the icon is hidden,
+    Left/Right behave exactly as they did before F1 (page tabs only).
+
+## Acceptance (v8.1)
+| # | check | expected | control that must go red |
+|---|---|---|---|
+| C1 | `node plugin/js_tests.mjs` | all pass, incl. per-state `state`/`caption`/`tooltip` | breaking the paused tooltip string observed red, then restored |
+| C2 | `python3 -m unittest discover -s tests -t .` | unchanged (474) — Python side untouched | — |
+| C3 | `omarchy plugin validate plugin/techno.hwmon` | passes | — |
+| C4 | live, companion absent | header identical to 1.3.1 (no icon, `headerValue` anchored to `parent.right`) | — |
+| C5 | live, companion running | icon visible; idle/lit/paused glyphs and colours as specified; caption only while lit; header height constant across all three | — |
+| C6 | live, keyboard | ← from Hardware tab selects the icon (`hasCursor`); → returns; Enter/Space wakes it | — |
+| C7 | live, click | brief opacity dip; `flipper-hwmon wake` runs; a click while running is ignored | — |
+| C8 | public scrub | prints nothing | a planted lab-hostname line matches |
+
+Version stays 1.4.0 (unreleased at the time of this amendment). Deploy:
+`install.sh` then a full shell restart (the popup QML is cached).

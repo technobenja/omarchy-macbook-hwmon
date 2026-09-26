@@ -1,4 +1,5 @@
-// Node tests for the pure JS half of techno.hwmon (Format.js, Thresholds.js)
+// Node tests for the pure JS half of techno.hwmon (Format.js, Thresholds.js,
+// Flipper.js)
 // against the schema-4 contract, tests/fixtures/latest.example.json.
 //
 //   node plugin/js_tests.mjs            # exit 0 = all pass
@@ -23,6 +24,7 @@ function load(name) {
 
 const F = load("Format.js")
 const T = load("Thresholds.js")
+const FL = load("Flipper.js")
 const FIXTURE_TEXT = fs.readFileSync(fixturePath, "utf8")
 const fixture = () => JSON.parse(FIXTURE_TEXT)
 
@@ -308,6 +310,79 @@ const HOT = { "fan.max_rpm": 6199, "cpu.package_c": 84, "cpu.throttle.recent": f
   eq("nas backup never text", F.nasBackup(snap({ "recovery.nas_backup.state": "never", "recovery.nas_backup.age_s": null, "recovery.nas_backup.reason": null })), "configured, never completed")
   check("nas backup never text is not a bare stale dash", F.nasBackup(snap({ "recovery.nas_backup.state": "never" })).indexOf("STALE") === -1)
   eq("nas backup never reaches worstLevel", T.worstLevel(snap({ "recovery.nas_backup.state": "never" }), null) !== "normal", true)
+}
+
+// ------------------------------------------------ v8 optional companion button (F1-F3)
+{
+  const NOW = 1790400000000                 // ms
+  const now = NOW / 1000
+  const st = (o) => JSON.stringify(Object.assign({ schema: 1, version: "0.1.0", ts: now - 1, link: "up",
+                                                   lit_until: 0, paused_until: 0 }, o || {}))
+  const btn = (o, nowMs) => FL.button(st(o), nowMs === undefined ? NOW : nowMs)
+  const hidden = (name, r) => {
+    eq(name + " -> hidden", r.visible, false)
+    eq(name + " -> no label", r.label, "")
+    // v8.1: unchanged header for users without the companion — the state
+    // sentinel and every view-facing field are the same fixed shape,
+    // never re-derived from partial/garbage input.
+    eq(name + " -> state hidden", r.state, "hidden")
+    eq(name + " -> no caption", r.caption, "")
+    eq(name + " -> no tooltip", r.tooltip, "")
+  }
+
+  eq("fresh idle -> visible", btn().visible, true)
+  eq("fresh idle label", btn().label, "Light Flipper")
+  eq("fresh idle state", btn().state, "idle")
+  eq("fresh idle caption (nothing under the icon)", btn().caption, "")
+  eq("fresh idle tooltip", btn().tooltip, "Light Flipper (5 min)")
+  // absent / invalid: what users without the companion get
+  hidden("no file (empty text)", FL.button("", NOW))
+  hidden("null text", FL.button(null, NOW))
+  hidden("whitespace", FL.button("  \n", NOW))
+  hidden("not JSON", FL.button("{schema: 1", NOW))
+  hidden("JSON array", FL.button("[1]", NOW))
+  hidden("JSON null", FL.button("null", NOW))
+  // wrong schema
+  for (const bad of [0, 2, "1", null]) hidden("schema " + JSON.stringify(bad), btn({ schema: bad }))
+  hidden("schema missing", FL.button(JSON.stringify({ ts: now, link: "up", lit_until: 0, paused_until: 0 }), NOW))
+  // staleness: < 5 s fresh, 5 s and older absent
+  eq("age 4.9 s -> visible", btn({ ts: now - 4.9 }).visible, true)
+  hidden("age 5 s (stale)", btn({ ts: now - 5 }))
+  hidden("age 60 s (stale)", btn({ ts: now - 60 }))
+  hidden("ts in the future by 10 s", btn({ ts: now + 10 }))
+  eq("ts ahead by 1 s (clock jitter) -> visible", btn({ ts: now + 1 }).visible, true)
+  hidden("ts missing", btn({ ts: undefined }))
+  hidden("ts string", btn({ ts: String(now) }))
+  hidden("nowMs not a number", FL.button(st(), undefined))
+  // link
+  hidden("link down", btn({ link: "down" }))
+  hidden("link missing", btn({ link: undefined }))
+  hidden("link down while lit", btn({ link: "down", lit_until: -1 }))
+  // labels
+  eq("lit -1 -> Lit · on", btn({ lit_until: -1 }).label, "Lit · on")
+  eq("lit 10 min -> 10m", btn({ lit_until: now + 600 }).label, "Lit · 10m")
+  eq("lit 90 s -> whole minutes (1m)", btn({ lit_until: now + 90 }).label, "Lit · 1m")
+  eq("lit 20 s -> min 1m", btn({ lit_until: now + 20 }).label, "Lit · 1m")
+  eq("lit 179 s -> 2m", btn({ lit_until: now + 179 }).label, "Lit · 2m")
+  eq("lit_until in the past -> not lit", btn({ lit_until: now - 30 }).label, "Light Flipper")
+  eq("paused future -> Paused", btn({ paused_until: now + 30 }).label, "Paused")
+  eq("paused wins over lit", btn({ paused_until: now + 30, lit_until: -1 }).label, "Paused")
+  eq("paused in the past -> not paused", btn({ paused_until: now - 1, lit_until: -1 }).label, "Lit · on")
+  hidden("lit_until null", btn({ lit_until: null }))
+  hidden("paused_until string", btn({ paused_until: "0" }))
+
+  // v8.1: state / caption / tooltip per state (the icon control's fields)
+  eq("lit on -> state lit", btn({ lit_until: -1 }).state, "lit")
+  eq("lit on -> caption 'on'", btn({ lit_until: -1 }).caption, "on")
+  eq("lit on -> tooltip", btn({ lit_until: -1 }).tooltip, "Lit · on — click to extend")
+  eq("lit 10m -> state lit", btn({ lit_until: now + 600 }).state, "lit")
+  eq("lit 10m -> caption '10m'", btn({ lit_until: now + 600 }).caption, "10m")
+  eq("lit 10m -> tooltip", btn({ lit_until: now + 600 }).tooltip, "Lit · 10m left — click to extend")
+  eq("paused -> state paused", btn({ paused_until: now + 30 }).state, "paused")
+  eq("paused -> no caption under the icon", btn({ paused_until: now + 30 }).caption, "")
+  eq("paused -> tooltip", btn({ paused_until: now + 30 }).tooltip, "Paused — click to resume")
+  eq("idle (lit_until in the past) -> state idle", btn({ lit_until: now - 30 }).state, "idle")
+  eq("idle -> no caption under the icon", btn({ lit_until: now - 30 }).caption, "")
 }
 
 console.log(`${passed} passed, ${failures.length} failed`)
