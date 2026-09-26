@@ -285,12 +285,11 @@ Panel {
           // ---------- Header: title · snapshot age · current label · icon ----------
           Item {
             width: parent.width
-            // v8.1: the icon column's height is reserved whenever it is
-            // visible (icon + a fixed-height caption slot below it, occupied
-            // whether or not the caption has text) so switching between
-            // idle/lit/paused never changes the header's height.
+            // v8.1.1: flipperControl's height is fixed to the icon alone
+            // (the caption sits beside it, not below), so it never grows
+            // taller as state changes — no reserved slot needed for height.
             implicitHeight: Math.max(headerLabels.implicitHeight, headerValue.implicitHeight,
-                                      root.flipper.visible ? flipperIconColumn.implicitHeight : 0)
+                                      root.flipper.visible ? flipperControl.height : 0)
 
             Column {
               id: headerLabels
@@ -328,10 +327,12 @@ Panel {
             Text {
               id: headerValue
               textFormat: Text.PlainText
-              // v8.1: makes room for the icon only when it is visible; a
-              // user without the companion gets exactly today's anchor
+              // v8.1.1: flipperControl has a fixed width (icon + reserved
+              // caption slot), so this anchor never moves as state changes —
+              // only what's drawn inside flipperControl changes. A user
+              // without the companion gets exactly today's anchor
               // (parent.right, no margin) — an unchanged header (v8.1 F1).
-              anchors.right: root.flipper.visible ? flipperIconColumn.left : parent.right
+              anchors.right: root.flipper.visible ? flipperControl.left : parent.right
               anchors.rightMargin: root.flipper.visible ? Style.space(8) : 0
               anchors.verticalCenter: parent.verticalCenter
               text: Format.barLabel(root.status, root.snapshot, false)
@@ -341,26 +342,69 @@ Panel {
               font.bold: true
             }
 
-            // ---------- v8.1: header icon control (replaces the F3 full-width
-            // button) ----------
+            // ---------- v8.1.1: header icon control (replaces the F3
+            // full-width button; v8.1.1 fixes its placement) ----------
             // A monitoring glyph (nf-md-monitor_dashboard U+F0A07 idle/lit,
             // nf-md-monitor_off U+F0D90 paused — both present in the bar's
             // resolved font, JetBrainsMono Nerd Font; proven with fc-list and
             // fontTools, not guessed). `visible: false` collapses this
-            // column to nothing rendered, and headerValue's anchor + the
+            // control to nothing rendered, and headerValue's anchor + the
             // header Item's implicitHeight both branch on the same
             // `root.flipper.visible` above, so a user without the companion
             // gets exactly the 1.3.1 header layout.
-            Column {
-              id: flipperIconColumn
+            //
+            // v8.1.1: the icon and its caption sit side by side, both on
+            // flipperControl's anchors.verticalCenter — the same vertical
+            // centre headerLabels and headerValue share — so the icon lines
+            // up against the big value instead of floating above it, and the
+            // caption reads as belonging to the icon instead of dangling in
+            // the header's empty space below. flipperControl's width is a
+            // fixed reserve (icon + spacing + the widest expected caption,
+            // "999m"), not the children's implicit width, so the control
+            // neither shifts headerValue sideways nor changes the header's
+            // height as the caption appears/disappears between idle, lit and
+            // paused (v8.1 F4, now held by a constant instead of a slot).
+            Item {
+              id: flipperControl
               visible: root.flipper.visible
               anchors.right: parent.right
               anchors.verticalCenter: parent.verticalCenter
-              spacing: Style.space(2)
+              width: flipperIcon.width + Style.space(6) + captionReserve.width
+              height: flipperIcon.height
+
+              // Invisible — measures the reserve only, never rendered.
+              Text {
+                id: captionReserve
+                visible: false
+                textFormat: Text.PlainText
+                text: "999m"
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.caption
+              }
+
+              // "Nm"/"on" while lit, empty idle/paused — right-aligned
+              // against a fixed-width slot so it grows toward the icon
+              // rather than moving it, and elided in the unreached case of a
+              // caption wider than the reserve.
+              Text {
+                id: flipperCaption
+                anchors.right: flipperIcon.left
+                anchors.rightMargin: Style.space(6)
+                anchors.verticalCenter: parent.verticalCenter
+                width: captionReserve.width
+                horizontalAlignment: Text.AlignRight
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
+                text: root.flipper.state === "lit" ? root.flipper.caption : ""
+                color: root.mutedColor
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.caption
+              }
 
               PanelActionButton {
                 id: flipperIcon
-                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
                 iconText: root.flipper.state === "paused" ? "󰶐" : "󰨇"
                 tooltipText: root.flipper.tooltip
                 foreground: root.flipper.state === "lit" ? root.warnColor
@@ -386,24 +430,6 @@ Panel {
 
                 onClicked: if (!flipperWake.running) { flipperWake.running = true; pulseClick() }
                 onHovered: function(isHovered) { if (isHovered) { root.cursorActive = true; root.iconFocused = true } }
-              }
-
-              // Fixed-height slot: occupied (empty) idle/paused, "Nm"/"on"
-              // while lit — never changes the column's (and so the header's)
-              // height (v8.1 F4).
-              // Explicit width: a Column skips zero-width children, and an
-              // empty caption has zero implicit width, so without it the slot
-              // collapses when idle and the header jumps when lit (seen live).
-              Text {
-                id: flipperCaption
-                width: Math.max(flipperIcon.width, implicitWidth)
-                horizontalAlignment: Text.AlignHCenter
-                textFormat: Text.PlainText
-                text: root.flipper.state === "lit" ? root.flipper.caption : ""
-                color: root.mutedColor
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
-                height: Style.font.caption + 2
               }
             }
           }

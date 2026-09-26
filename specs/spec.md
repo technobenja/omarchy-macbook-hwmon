@@ -1361,3 +1361,38 @@ withdrawn** and replaced by the icon control below.
 
 Version stays 1.4.0 (unreleased at the time of this amendment). Deploy:
 `install.sh` then a full shell restart (the popup QML is cached).
+
+# v8.1.1 — icon placement fix (2026-09-26) · delta
+
+**Why:** owner feedback on the shipped 1.4.0 icon: live screenshots showed
+the icon jammed against `headerValue`'s top corner, sitting higher than the
+value's own vertical centre, with the caption floating in the header's empty
+space below it instead of reading as belonging to the icon.
+
+## AMENDED (F3′ — Caption placement and control sizing)
+- The caption moves from *under* the icon to *beside* it (immediately to its
+  left), both on the same `anchors.verticalCenter` as `headerLabels` and
+  `headerValue` — so the icon lines up with the big value instead of
+  floating above it.
+- The control (`flipperControl`, replacing the old `flipperIconColumn`) is
+  given a **fixed width** — icon width + `Style.space(6)` + a reserved slot
+  sized to the caption `"999m"` — rather than sizing to the children's
+  implicit width. This keeps two things constant across idle/lit/paused
+  that F4 only guaranteed for height before: `headerValue`'s anchor (so the
+  big value no longer shifts sideways when a caption appears) and the
+  control's own height (now just the icon's height, since the caption no
+  longer stacks below it — F4's reserved-height slot is retired as no
+  longer needed).
+- All other F3′ facts (glyph, colour, click, tooltip, keyboard) are
+  unchanged.
+
+## Acceptance (v8.1.1)
+| # | check | expected | control that must go red |
+|---|---|---|---|
+| D1 | `node plugin/js_tests.mjs` | unchanged pass (Flipper.js untouched) | — |
+| D2 | `python3 -m unittest discover -s tests -t .` | unchanged pass (Python untouched) | — |
+| D3 | `omarchy plugin validate plugin/techno.hwmon` | passes | — |
+| D4 | live, idle/lit/paused | icon + caption share `headerValue`'s vertical centre; caption sits left of the icon, empty idle/paused; header height and `headerValue`'s x position are identical across all three states | — |
+| D5 | live, companion absent | header identical to 1.3.1 (unchanged from v8.1) | — |
+
+Released as 1.4.1.

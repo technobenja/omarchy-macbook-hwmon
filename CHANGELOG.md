@@ -4,6 +4,22 @@ Semver. The version lives in three places that must agree:
 `hwmon/__init__.py` (`__version__`), `plugin/techno.hwmon/manifest.json`
 (`version`), and this file.
 
+## 1.4.1 — 2026-09-26
+
+Header icon placement fix (owner feedback on 1.4.0's v8.1 icon; spec v8.1.1
+amendment). Widget only; no schema or CLI change.
+
+- The icon and its "Nm"/"on" caption now sit side by side on the same
+  vertical centre as the header's title block and big value, instead of the
+  icon floating above the value with the caption dangling in empty space
+  below. The caption sits immediately left of the icon.
+- The icon's control reserves a fixed width (icon + spacing + room for the
+  widest expected caption) instead of sizing to the caption's current text,
+  so the big value's position and the header's height no longer move as the
+  companion goes idle → lit → paused.
+- No visible change with no companion (Flipper.js `visible: false`): the
+  popup is still exactly 1.3.1's header.
+
 ## 1.4.0 — 2026-09-26
 
 Optional companion control (spec v8, icon redesign v8.1). Widget only; the

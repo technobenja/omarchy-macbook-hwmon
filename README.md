@@ -8,7 +8,7 @@ It was built for a machine that has just had a new iFixit battery and fan
 fitted: it keeps the low-level health numbers (fan, SMC temperatures, battery
 power and wear) one glance away, and keeps a history.
 
-> **Status (2026-09-26): v1.4.0 installed and running on omarchy** — adds an optional companion icon to the popup header (hidden unless a companion writes status.json). v1.3.1:
+> **Status (2026-09-26): v1.4.1 installed and running on omarchy** — adds an optional companion icon to the popup header (hidden unless a companion writes status.json). v1.3.1:
 > System page groups **BACKUPS** (home snapshots, NAS backup); the **UPower
 > check** moved into the Hardware page's battery section. v1.3.0 added the NAS
 > backup row (schema 4) and an operator [`RUNBOOK.md`](RUNBOOK.md). 474 Python +
