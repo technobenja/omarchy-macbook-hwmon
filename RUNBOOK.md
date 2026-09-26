@@ -35,11 +35,13 @@ accent**, **critical = bar urgent**:
 - **Companion icon** (1.4.0, optional) — header, far right, only while
   `$XDG_RUNTIME_DIR/flipper-hwmon/status.json` is < 5 s old, `schema 1`,
   `link: "up"`. Monitor-dashboard glyph idle/lit, monitor-off glyph paused; a
-  caption (`Nm` / `on`) appears under it only while lit. Tooltip names the
+  caption (`Nm` / `on`) appears beside it (left, same centre line as the big
+  value) only while lit — its slot is reserved, so the value never shifts
+  (1.4.1; 1.4.0 put it under the icon and sat the icon above the value). Tooltip names the
   state; click runs `flipper-hwmon wake` (must be on the shell's `PATH`).
   Keyboard: ← past the first page tab selects it, → returns, Enter/Space
-  activates. No file, stale file, other schema or link down → no icon, no
-  header change.
+  activates. No file, stale file, other schema or any link state other
+  than `"up"` (e.g. the companion's `"waiting"`) → no icon, no header change.
 - **System** — LOAD, PER CORE, MEMORY, DISK, NETWORK, **BACKUPS** (Home
   snapshots, NAS backup). The recovery rows, wherever they sit:
 
