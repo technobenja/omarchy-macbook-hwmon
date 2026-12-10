@@ -180,6 +180,15 @@ the fan tracks temperature (~1700 RPM at 60 °C, ~3900 at 80 °C, max ~5300).
 stuck override. `hwmon fancurve`: `mbpfan` rows rise with `bin_c`, `smc` rows
 stay flat. Hunting 2k↔5k on bursty loads is mbpfan's 1 s poll, not a fault.
 
+> 🔵 **2026-12-09 (correction, see issue #1):** `mbpfan` has been failed since the
+> 2026-11-06 boot ("could not detect any fan"); `fan1_manual` / `fan1_output` were
+> not found in sysfs. The fan nevertheless ranged about 400 to 6200 RPM in the 4 h
+> before this note, so "never ramps" above does not hold at present.
+
+> 🔵 **2026-12-09:** a second reader of `latest.json` exists: `techno.pet`
+> (`blender-playground/pet/`). It accepts schema 4 only; a schema or threshold
+> change here needs its `Mood.js` too (`node pet/tests/mood.test.mjs` checks).
+
 ## 6. Troubleshooting
 
 | symptom | check | fix |
