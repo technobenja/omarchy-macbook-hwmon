@@ -1567,3 +1567,7 @@ Chromium was at about 47 % of a core in both.
 - Row 5: passed, judged on the **package** temperature (the log has no per-sensor
   values): no sample below target 6000 / 5500 RPM once ≥ 86 °C for 15 s.
 - **Still open:** rows 6, 8, 9 (root), 10 (three suspends), 11 (24 h).
+
+- 2026-12-10, **row 9 passed** (owner ran the SIGKILL): killed 07:48:28, F2 logged
+  "fan returned to firmware" the same second, systemd restarted mbpfan at 07:48:30,
+  `pwm1_enable` back to 1. Still open: rows 6, 8, 10, 11.
