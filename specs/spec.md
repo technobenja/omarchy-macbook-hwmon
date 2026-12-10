@@ -1539,3 +1539,10 @@ never reached 5500. So option A is kept only if the after-test gives **59 s or f
 Caveat: the 59 °C start was a brief dip, not a long idle (93 °C had been read while
 waiting, and the fan was already at 3680 RPM). Run the after-test the same way and
 read a narrow margin as inconclusive.
+
+- 2026-12-09: A6's IPC `state` shape is **extended** from `{label, stale, age_s}` with
+  `fan_control_level`. No code was found that checks the exact key set.
+- 2026-12-09 correction to the amendment's "firmware already ramps to ~6200 RPM": those
+  were short peaks. Under sustained full load it held about 3700 RPM (maximum 4088).
+- Chromium was using about 47 % of a core during the before-test. Note its state for
+  the after-test, and run the script unchanged.
