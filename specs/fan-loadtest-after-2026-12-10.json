@@ -1,0 +1,13 @@
+{
+ "result": "complete",
+ "seconds": 180,
+ "start_c": 59.0,
+ "peak_c": 89.0,
+ "seconds_ge95": 0,
+ "avg_rpm": 6058,
+ "max_rpm": 6211,
+ "second_reaching_5500rpm": 11,
+ "mode": [
+  "1"
+ ]
+}

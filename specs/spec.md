@@ -1546,3 +1546,24 @@ read a narrow margin as inconclusive.
   were short peaks. Under sustained full load it held about 3700 RPM (maximum 4088).
 - Chromium was using about 47 % of a core during the before-test. Note its state for
   the after-test, and run the script unchanged.
+
+## v9 AS EXECUTED (part 2) — 2026-12-10: mbpfan 2.5.0 installed, option A kept
+
+The owner ran the root steps. `/etc/mbpfan.conf` kept (63 / 66 / 86), F2 drop-in
+installed and matching the repo.
+
+| load test, 180 s | firmware (before) | mbpfan 2.5.0 (after) |
+|---|---|---|
+| peak package | 99 °C | 89 °C |
+| seconds ≥ 95 °C | 85 | **0** (bar: 59 or fewer) |
+| average / max RPM | 3674 / 4088 | 6058 / 6211 |
+| 5500 RPM reached | never | second 11 |
+
+The after-run started with the fan at 1306 RPM (before: 3680), which works against it.
+Chromium was at about 47 % of a core in both.
+
+- Rows 2 (clearing half) and 4: passed live (`pwm1_enable` 1, control "mbpfan",
+  warning normal).
+- Row 5: passed, judged on the **package** temperature (the log has no per-sensor
+  values): no sample below target 6000 / 5500 RPM once ≥ 86 °C for 15 s.
+- **Still open:** rows 6, 8, 9 (root), 10 (three suspends), 11 (24 h).
