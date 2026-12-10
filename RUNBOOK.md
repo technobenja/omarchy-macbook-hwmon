@@ -193,6 +193,9 @@ stay flat. Hunting 2k↔5k on bursty loads is mbpfan's 1 s poll, not a fault.
 > `applesmc.768/hwmon/hwmonN/`, `fan1_manual` is now `pwm1_enable` (1 manual, 2 auto) and
 > `fan1_output` is `fan1_target`. Fix specced as hwmon v9 (hwmon#1), not yet built.
 
+> 🔵 **2026-12-10:** fixed. mbpfan 2.5.0 controls the fan again (installed by Ben); same load test
+> went from 99 °C peak / 85 s at 95+ to 89 °C / 0 s. Sleep-wake and 24 h checks still open (hwmon#1).
+
 ## 6. Troubleshooting
 
 | symptom | check | fix |
