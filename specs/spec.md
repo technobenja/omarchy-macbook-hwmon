@@ -1503,3 +1503,19 @@ roll back and report upstream.
 
 Retuning the temperature thresholds; `techno.pet` changes (its "sweaty a quarter of
 the day" figure was measured with fan control broken); pushing to the `github` remote.
+
+## v9 advisor amendments — 2026-12-09
+
+- **"Decision" above is: Proposed (Claude, 2026-12-09), not decided by Ben.** Two options:
+  - **A:** mbpfan 2.5.0 plus F1–F4, as written. Louder; ramps earlier than firmware.
+  - **B:** firmware control (disable mbpfan) plus F3 and F4. The firmware already
+    ramps to ~6200 RPM and averaged ~4100 RPM at 80–90 °C. F1 then warns only on
+    `"manual"`, with `fanControlWarning` treating `"smc"` as normal. F2 is not needed.
+- **The load tests decide.** Both start the same way: on AC, lid open, idle until the
+  package is below 60 °C, then the same 180 s run. Record peak temperature, seconds
+  ≥ 95 °C and average RPM. This replaces row 7: A is kept only if it gives **at least
+  30 % fewer seconds ≥ 95 °C** (a proposed bar, Ben may change it); otherwise B.
+- **Row 8 corrected:** `pwm1_enable` reads 2 within 5 s; the widget warns within ~60 s
+  (F1's delay).
+- **F2 dry run at build time:** run the exact `ExecStopPost=` string in a transient
+  `systemd-run --user` unit against a scratch file before Ben installs it.
