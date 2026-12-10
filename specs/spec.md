@@ -1571,3 +1571,11 @@ Chromium was at about 47 % of a core in both.
 - 2026-12-10, **row 9 passed** (owner ran the SIGKILL): killed 07:48:28, F2 logged
   "fan returned to firmware" the same second, systemd restarted mbpfan at 07:48:30,
   `pwm1_enable` back to 1. Still open: rows 6, 8, 10, 11.
+
+- 2026-12-10, **row 10 passed**: three suspends (376 s, 1182 s, 315 s; 61 / 67 / 72 °C
+  going in). `fan.control` stayed "mbpfan" and the target was at the curve's value by
+  +5 s each time. All three woke cool (43–50 °C), so a 60 s load was run after the
+  third: target 6199 and 6182 RPM actual by +20 s. The mbpfan#280 symptom was not
+  seen; the `systemd-sleep` fallback is not needed.
+- **Row 6 passed** (package temperature): after the second wake, under 63 °C, target
+  held 1299. Still open: rows 8 and 11.
