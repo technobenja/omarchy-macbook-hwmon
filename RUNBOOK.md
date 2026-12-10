@@ -189,6 +189,10 @@ stay flat. Hunting 2k↔5k on bursty loads is mbpfan's 1 s poll, not a fault.
 > (`blender-playground/pet/`). It accepts schema 4 only; a schema or threshold
 > change here needs its `Mood.js` too (`node pet/tests/mood.test.mjs` checks).
 
+> 🔵 **2026-12-09 (cause found):** the fan controls were renamed, not removed: under
+> `applesmc.768/hwmon/hwmonN/`, `fan1_manual` is now `pwm1_enable` (1 manual, 2 auto) and
+> `fan1_output` is `fan1_target`. Fix specced as hwmon v9 (hwmon#1), not yet built.
+
 ## 6. Troubleshooting
 
 | symptom | check | fix |
