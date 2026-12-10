@@ -1401,7 +1401,7 @@ Released as 1.4.1.
 
 # v9 delta — 2026-12-09: restore fan control after the applesmc rename (DRAFT, hwmon#1)
 
-Spec only. Nothing below is built, installed or run until Ben says so.
+Spec only. Nothing below is built, installed or run until the owner says so.
 
 ## Findings (measured on omarchy 2026-12-09)
 
@@ -1460,7 +1460,7 @@ kernel updates); a third-party mbpfan fork (unreviewed); raising `fan1_min` only
    appearing is its live test.
 2. **Load test, before.** Four `sha256sum /dev/zero` for 180 s, stopped early if the
    package holds 100 °C for 30 s. Record seconds ≥ 95 °C and RPM each second.
-3. **Ben's root steps**, one at a time:
+3. **The owner's root steps**, one at a time:
 
        yay -S aur/mbpfan
 
@@ -1496,7 +1496,7 @@ median package temperature on a busy day was 73 °C.
 | 11 | 24 h of use | no stretch of 30 s with all sensors ≥ 86 °C and target < 5500 | row 5 shows the query can see a high target |
 
 **If 10 or 11 fails** (the mbpfan#280 case): add a `systemd-sleep` post hook running
-`systemctl try-restart mbpfan` (Ben installs it), and re-run both. If 11 still fails,
+`systemctl try-restart mbpfan` (the owner installs it), and re-run both. If 11 still fails,
 roll back and report upstream.
 
 ## Out of scope
@@ -1506,7 +1506,7 @@ the day" figure was measured with fan control broken); pushing to the `github` r
 
 ## v9 advisor amendments — 2026-12-09
 
-- **"Decision" above is: Proposed (Claude, 2026-12-09), not decided by Ben.** Two options:
+- **"Decision" above is: Proposed (Claude, 2026-12-09), not decided by the owner.** Two options:
   - **A:** mbpfan 2.5.0 plus F1–F4, as written. Louder; ramps earlier than firmware.
   - **B:** firmware control (disable mbpfan) plus F3 and F4. The firmware already
     ramps to ~6200 RPM and averaged ~4100 RPM at 80–90 °C. F1 then warns only on
@@ -1514,11 +1514,11 @@ the day" figure was measured with fan control broken); pushing to the `github` r
 - **The load tests decide.** Both start the same way: on AC, lid open, idle until the
   package is below 60 °C, then the same 180 s run. Record peak temperature, seconds
   ≥ 95 °C and average RPM. This replaces row 7: A is kept only if it gives **at least
-  30 % fewer seconds ≥ 95 °C** (a proposed bar, Ben may change it); otherwise B.
+  30 % fewer seconds ≥ 95 °C** (a proposed bar, the owner may change it); otherwise B.
 - **Row 8 corrected:** `pwm1_enable` reads 2 within 5 s; the widget warns within ~60 s
   (F1's delay).
 - **F2 dry run at build time:** run the exact `ExecStopPost=` string in a transient
-  `systemd-run --user` unit against a scratch file before Ben installs it.
+  `systemd-run --user` unit against a scratch file before the owner installs it.
 
 ## v9 AS EXECUTED (part 1) — 2026-12-09: 1.5.0 and the "before" load test
 
