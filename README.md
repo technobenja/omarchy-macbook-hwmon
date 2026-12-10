@@ -8,11 +8,14 @@ It was built for a machine that has just had a new iFixit battery and fan
 fitted: it keeps the low-level health numbers (fan, SMC temperatures, battery
 power and wear) one glance away, and keeps a history.
 
-> **Status (2026-09-26): v1.4.1 installed and running on omarchy** — adds an optional companion icon to the popup header (hidden unless a companion writes status.json). v1.3.1:
+> **Status (2026-12-10): v1.5.0 installed and running.** Reads the fan files that
+> Linux 7.3 renamed and warns when `mbpfan` is not in control; 478 Python + 809
+> widget tests; load and suspend tests passed (spec *v9 AS EXECUTED*).
+>
+> Earlier: v1.4.1 adds an optional companion icon to the popup header (hidden unless a companion writes status.json). v1.3.1:
 > System page groups **BACKUPS** (home snapshots, NAS backup); the **UPower
 > check** moved into the Hardware page's battery section. v1.3.0 added the NAS
-> backup row (schema 4) and an operator [`RUNBOOK.md`](RUNBOOK.md). 474 Python +
-> 660 widget tests; verified live — see the spec's *v7 AS EXECUTED* note and
+> backup row (schema 4) and an operator [`RUNBOOK.md`](RUNBOOK.md). Verified live — see the spec's *v7 AS EXECUTED* note and
 > [`CHANGELOG.md`](CHANGELOG.md).
 
 ## What it shows
@@ -148,7 +151,9 @@ hwmon then shows `Control: mbpfan` and the target vs actual RPM.
 `fan1_manual` is now `pwm1_enable` (1 manual, 2 firmware) and `fan1_output` is
 `fan1_target`, under `applesmc.768/hwmon/hwmonN/`. mbpfan 2.4.0 cannot find them
 (use 2.5.0 or newer); hwmon 1.5.0 reads both, and warns when mbpfan is not in
-control.
+control. An optional drop-in, `systemd/mbpfan-restore-auto.conf`, hands the fan
+back to the firmware if mbpfan dies; setup and checks are in
+[`RUNBOOK.md`](RUNBOOK.md) 5.1.
 
 ## Scope
 

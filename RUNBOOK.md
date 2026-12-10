@@ -172,6 +172,8 @@ disagrees with `UPower.conf`'s `PercentageAction`, one notification says so.
 
 ## 5. The fan
 
+**Read 5.1 first.** The text and dated notes before it are history.
+
 On this model the SMC's automatic policy never ramps under Linux: measured
 flat 1275–1320 RPM from 40 °C to 87 °C. Install `mbpfan` (AUR) and
 `sudo systemctl enable --now mbpfan`; hwmon then shows `Control: mbpfan` and
@@ -193,8 +195,44 @@ stay flat. Hunting 2k↔5k on bursty loads is mbpfan's 1 s poll, not a fault.
 > `applesmc.768/hwmon/hwmonN/`, `fan1_manual` is now `pwm1_enable` (1 manual, 2 auto) and
 > `fan1_output` is `fan1_target`. Fix specced as hwmon v9 (hwmon#1), not yet built.
 
-> 🔵 **2026-12-10:** fixed. mbpfan 2.5.0 controls the fan again (installed by Ben); same load test
+> 🔵 **2026-12-10:** fixed. mbpfan 2.5.0 controls the fan again (installed by the owner); same load test
 > went from 99 °C peak / 85 s at 95+ to 89 °C / 0 s. Sleep-wake and 24 h checks still open (hwmon#1).
+
+### 5.1 Current setup (2026-12-10, hwmon 1.5.0, mbpfan 2.5.0)
+
+`mbpfan` controls the fan; the firmware takes over whenever it is not running.
+Settings in `/etc/mbpfan.conf`: minimum speed below 63 °C, rising from 66 °C,
+full speed from 86 °C.
+
+Healthy looks like: `Control: mbpfan`, no fan warning, and
+
+    systemctl is-active mbpfan
+    grep . /sys/devices/platform/applesmc.768/hwmon/hwmon*/{pwm1_enable,fan1_target,fan1_input}
+
+`pwm1_enable` 1 = mbpfan, 2 = firmware. (Older kernels: `fan1_manual`, `fan1_output`
+on `applesmc.768/` itself.)
+
+| bar says | meaning | do |
+|---|---|---|
+| mbpfan is not controlling the fan (after 60 s) | stopped, failed, or cannot find the fan files | `journalctl -u mbpfan -n 20`; "could not detect any fan" after a kernel update means the files moved again: check for a newer mbpfan |
+| fan stuck in manual mode (after 10 s) | manual mode, no live mbpfan | `sudo systemctl restart mbpfan` |
+
+**Safety drop-in** (`systemd/mbpfan-restore-auto.conf`, installed by hand, not by
+`install.sh`): returns the fan to the firmware however mbpfan ends.
+
+    sudo install -Dm644 mbpfan-restore-auto.conf /etc/systemd/system/mbpfan.service.d/restore-auto.conf
+    sudo systemctl daemon-reload
+
+**Go back to firmware control:** `sudo systemctl disable --now mbpfan`, confirm
+`pwm1_enable` reads 2, and set the widget's `fanControlWarning` to `false`.
+
+**Re-test cooling** after a kernel, mbpfan or settings change (3 minutes, loud;
+needs AC, lid open, and waits for under 60 °C):
+
+    python3 tools/fan_loadtest.py specs/fan-loadtest-NAME
+
+Reference with these settings: peak 89 °C, 0 s at 95 °C or above (firmware alone:
+99 °C, 85 s). Mute the warning only for machines that do not run mbpfan.
 
 ## 6. Troubleshooting
 
