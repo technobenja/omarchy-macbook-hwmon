@@ -1396,3 +1396,110 @@ space below it instead of reading as belonging to the icon.
 | D5 | live, companion absent | header identical to 1.3.1 (unchanged from v8.1) | — |
 
 Released as 1.4.1.
+
+---
+
+# v9 delta — 2026-12-09: restore fan control after the applesmc rename (DRAFT, hwmon#1)
+
+Spec only. Nothing below is built, installed or run until Ben says so.
+
+## Findings (measured on omarchy 2026-12-09)
+
+- The 2026-11-06 update took `linux-omarchy` 7.2.5-3 to 7.2.15-1, whose `applesmc` is
+  the converted (Linux 7.3) driver: it registers with
+  `hwmon_device_register_with_info`; the stock 7.2.11 arch module still on disk does not.
+- The controls were **renamed, not removed**. They are now under
+  `applesmc.768/hwmon/hwmonN/`: `fan1_manual` → `pwm1_enable` (1 manual, 2 auto;
+  writing 0 is rejected), `fan1_output` → `fan1_target`. Both are mode 0644.
+  Writing them has **not** been tried here.
+- `mbpfan` 2.4.0 cannot find them: "could not detect any fan", `start-limit-hit`.
+- `hwmon` reads the old names too, so `fan.manual`, `fan.target_rpm` and `fan.control`
+  have been null (every retained raw row has a null target). Nothing warned.
+- Upstream `mbpfan` **2.5.0** (2026-11-17) supports the new layout and resume
+  (linux-on-mac/mbpfan#277). The AUR package is 2.5.0-1, built from tag `v2.5.0`.
+- **Open upstream risk:** mbpfan#280 (open) reports the SMC dropping the target while
+  mbpfan believes it is set. Reported by a third party; not reproduced here.
+- Firmware control does ramp now (up to ~6200 RPM), unlike the 2026-09-23 "never above
+  ~1300" measurement. Why is not known. Before figures: `fan-baseline-2026-12-09.md`.
+- Three dips to 400–800 RPM while hot came within seconds of resume from suspend.
+
+## Decision
+
+Upgrade to upstream `mbpfan` 2.5.0 and keep `/etc/mbpfan.conf` unchanged (63 / 66 / 86 °C).
+
+Rejected: booting the older stock kernel or holding `linux-omarchy` back (gives up
+kernel updates); a third-party mbpfan fork (unreviewed); raising `fan1_min` only
+(louder when idle, no response to heat); our own fan script (new safety-critical code).
+
+## ADDED
+
+- **F1 — Lost-control warning.** With a fan present (`fan.rpm` is a number):
+  `fan.control` `"smc"` or null for 60 s → **warn**; `"manual"` (manual mode, no live
+  mbpfan, so the fan may be stuck) for 10 s → **critical**. Shown on the bar label and
+  the popup's fan-control row. Stale snapshots never raise it. A widget setting
+  `fanControlWarning` (default on) turns it off for machines that do not run mbpfan.
+- **F2 — Hand the fan back however mbpfan ends.** Repo file
+  `systemd/mbpfan-restore-auto.conf`, installed as a drop-in:
+
+      [Service]
+      ExecStopPost=/bin/sh -c 'for f in /sys/devices/platform/applesmc.768/hwmon/hwmon*/pwm1_enable /sys/devices/platform/applesmc.768/fan1_manual; do [ -w "$f" ] || continue; case "$f" in *pwm1_enable) echo 2 >"$f";; *) echo 0 >"$f";; esac; echo "fan returned to firmware: $f"; done'
+
+## MODIFIED
+
+- **F3 — `read_fan` reads both layouts.** `pwm1_enable`: 1 → `manual` true, 2 → false,
+  anything else → null. `target_rpm` from `fan1_target`. Where those are absent, fall
+  back to `fan1_manual` / `fan1_output`. Keys and meanings are unchanged, so **schema
+  stays 4** (the widget and `techno.pet` both require it).
+- **F4 — Tests and docs.** `fakefs` gains the new layout (`name` inside `hwmonN`); fan
+  tests run on both. README, RUNBOOK and the `/hwmon` command's step 2 get the new paths.
+- Release as 1.5.0.
+
+## Order of work
+
+1. **Build F1, F3, F4** (no root). Deploy while mbpfan is still dead: the warning
+   appearing is its live test.
+2. **Load test, before.** Four `sha256sum /dev/zero` for 180 s, stopped early if the
+   package holds 100 °C for 30 s. Record seconds ≥ 95 °C and RPM each second.
+3. **Ben's root steps**, one at a time:
+
+       yay -S aur/mbpfan
+
+       sudo install -Dm644 ~/dev/hwmon/systemd/mbpfan-restore-auto.conf /etc/systemd/system/mbpfan.service.d/restore-auto.conf
+
+       sudo systemctl daemon-reload
+
+       sudo systemctl reset-failed mbpfan
+
+       sudo systemctl restart mbpfan
+
+4. **Load test, after**, then acceptance.
+
+Expect a louder fan: it starts rising at 66 °C and is at full speed from 86 °C, and the
+median package temperature on a busy day was 73 °C.
+
+**Rollback:** `sudo systemctl disable --now mbpfan`, then confirm `pwm1_enable` reads 2.
+
+## Acceptance (pre-committed)
+
+| # | WHEN | THEN | Control (must fail) |
+|---|------|------|---------------------|
+| 1 | unit tests, new and old layouts | `manual`, `target_rpm` read correctly | current code returns null on the new layout |
+| 2 | F1 deployed, mbpfan still dead | bar warns within ~60 s, row reads "SMC auto" | after step 3 the warning clears |
+| 3 | fixture `control: "manual"`; fixture stale | critical; no fan warning | `control: "mbpfan"` stays normal |
+| 4 | mbpfan 2.5.0 running 60 s | service active, `pwm1_enable` 1, `fan.control` "mbpfan" | before step 3: failed, 2, "smc" |
+| 5 | all coretemp sensors ≥ 86 °C for 15 s | target ≥ 6000, actual ≥ 5500 RPM | same load before: record what firmware did |
+| 6 | all sensors < 63 °C for 60 s | target within 50 of `fan1_min` | — |
+| 7 | after-test vs before-test | seconds ≥ 95 °C not higher | the before run is the comparison |
+| 8 | `sudo systemctl stop mbpfan` | `pwm1_enable` 2 within 5 s, journal shows F2's line, widget warns | while running it reads 1 |
+| 9 | `sudo systemctl kill -s KILL mbpfan` | F2's line in the journal, service back by itself | without the drop-in, no line |
+| 10 | suspend 60 s while warm, resume | within 30 s `pwm1_enable` 1 and target matches the temperature (5 or 6) | three resumes, not one |
+| 11 | 24 h of use | no stretch of 30 s with all sensors ≥ 86 °C and target < 5500 | row 5 shows the query can see a high target |
+
+**If 10 or 11 fails** (the mbpfan#280 case): add a `systemd-sleep` post hook running
+`systemctl try-restart mbpfan` (Ben installs it), and re-run both. If 11 still fails,
+roll back and report upstream.
+
+## Out of scope
+
+Retuning the temperature thresholds; `techno.pet` changes (its "sweaty a quarter of
+the day" figure was measured with fan control broken); pushing to the `github` remote.
