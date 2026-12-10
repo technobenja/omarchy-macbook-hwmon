@@ -1519,3 +1519,23 @@ the day" figure was measured with fan control broken); pushing to the `github` r
   (F1's delay).
 - **F2 dry run at build time:** run the exact `ExecStopPost=` string in a transient
   `systemd-run --user` unit against a scratch file before Ben installs it.
+
+## v9 AS EXECUTED (part 1) — 2026-12-09: 1.5.0 and the "before" load test
+
+Built F1, F3, F4 and the F2 file; released as 1.5.0 (Gitea only). F2 is **not installed**.
+
+- Acceptance 1: passed in tests (the old reader fails three of the new tests).
+- Acceptance 2, first half: passed live (`fan.control` "smc", warning after about 60 s,
+  popup row and note seen). The clearing half waits for mbpfan.
+- Acceptance 3: passed in tests (breaking the manual rule turns two red).
+- Added beyond the delta: `fan_control_level` in the widget's IPC `state`, a tooltip
+  note, and `tools/fan_loadtest.py`.
+- F2 dry run (transient user unit, scratch files): passed. `$` is written `$$`.
+
+**Before-test** (firmware control, `fan-loadtest-before-2026-12-09.{csv,json}`):
+180 s, start 59 °C, peak 99 °C, **85 s ≥ 95 °C**, average 3674 RPM, maximum 4088,
+never reached 5500. So option A is kept only if the after-test gives **59 s or fewer**.
+
+Caveat: the 59 °C start was a brief dip, not a long idle (93 °C had been read while
+waiting, and the fan was already at 3680 RPM). Run the after-test the same way and
+read a narrow margin as inconclusive.
