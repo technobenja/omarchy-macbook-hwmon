@@ -59,13 +59,18 @@ Panel {
   // run is tracked here, sample by sample ({since, lastTs}, Thresholds.js).
   property var saturation: Thresholds.newTracker()
   readonly property string saturationLevel: stale ? "normal" : Thresholds.saturationLevel(saturation, snapshot)
-  readonly property string level: stale ? "muted" : Thresholds.worstLevel(snapshot, saturation)
+  // v9 F1: lost fan control, sustained like the rule above.
+  readonly property bool expectFanDaemon: String(setting("fanControlWarning", true)) !== "false"
+  property var fanTracker: Thresholds.newFanTracker()
+  readonly property string fanControlLevel: stale ? "normal" : Thresholds.fanControlLevel(fanTracker)
+  readonly property string level: stale ? "muted" : Thresholds.worstLevel(snapshot, saturation, fanTracker)
 
   function ingest(text) {
     var r = Format.parse(text)
     var now = Date.now()
     var live = Format.status(r.snapshot, r.state, now, Thresholds.STALE_AFTER_S, r.error).kind === "ok"
     root.saturation = Thresholds.trackSaturation(root.saturation, r.snapshot, live)
+    root.fanTracker = Thresholds.trackFanControl(root.fanTracker, r.snapshot, live, root.expectFanDaemon)
     root.snapshot = r.snapshot
     root.loadState = r.state
     root.loadError = r.error
@@ -73,6 +78,7 @@ Panel {
   }
 
   function resetSaturation() {
+    if (root.fanTracker.since !== null) root.fanTracker = Thresholds.newFanTracker()
     if (root.saturation.since !== null || root.saturation.lastTs !== null)
       root.saturation = Thresholds.newTracker()
   }
@@ -96,7 +102,9 @@ Panel {
   // A6 IPC: {label, stale, age_s} as JSON text (IPC returns are strings).
   function stateJson() {
     root.nowMs = Date.now()
-    return Format.stateJson(root.status, root.snapshot)
+    var state = JSON.parse(Format.stateJson(root.status, root.snapshot))
+    state.fan_control_level = root.fanControlLevel
+    return JSON.stringify(state)
   }
 
   FileView {
@@ -214,6 +222,8 @@ Panel {
     fontSize: root.vertical ? Style.font.caption : Style.font.body
     horizontalMargin: 7.5
     tooltipText: "hwmon · " + root.status.headline
+      + (root.fanControlLevel === "critical" ? " · fan stuck in manual mode"
+        : root.fanControlLevel === "warn" ? " · mbpfan is not controlling the fan" : "")
     onPressed: function(b) { root.toggle() }
   }
 
@@ -488,6 +498,7 @@ Panel {
             opacity: root.stale ? 0.45 : 1
             snapshot: root.snapshot
             saturationLevel: root.saturationLevel
+            fanControlLevel: root.fanControlLevel
             foreground: root.foreground
             warnColor: root.warnColor
             urgentColor: root.urgentColor

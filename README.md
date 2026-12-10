@@ -144,6 +144,12 @@ the fan above ~1,300 RPM, even at 87 °C under Linux (`hwmon fancurve` shows
 it). Installing [`mbpfan`](https://github.com/linux-on-mac/mbpfan) fixed it;
 hwmon then shows `Control: mbpfan` and the target vs actual RPM.
 
+**Linux 7.3 (and some 7.2 kernels with the backport)** renamed the fan files:
+`fan1_manual` is now `pwm1_enable` (1 manual, 2 firmware) and `fan1_output` is
+`fan1_target`, under `applesmc.768/hwmon/hwmonN/`. mbpfan 2.4.0 cannot find them
+(use 2.5.0 or newer); hwmon 1.5.0 reads both, and warns when mbpfan is not in
+control.
+
 ## Scope
 
 Monitoring only. It never writes to the fan or any other hardware control,

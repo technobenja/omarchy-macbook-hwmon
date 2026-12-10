@@ -268,9 +268,11 @@ def read_fan(
     rpm = read_int(base / "fan1_input")
     min_rpm = read_int(base / "fan1_min")
     max_rpm = read_int(base / "fan1_max")
-    manual_raw = read_int(base / "fan1_manual")
-    manual = None if manual_raw is None else bool(manual_raw)
-    target_rpm = read_int(base / "fan1_output")
+    manual = _read_fan_manual(base)
+    # v9 F3: converted applesmc (Linux 7.3) calls it fan1_target.
+    target_rpm = read_int(base / "fan1_target")
+    if target_rpm is None:
+        target_rpm = read_int(base / "fan1_output")
     control = read_fan_control(manual, run_root=run_root, procfs_root=procfs_root)
     return {
         "label": label,
@@ -281,6 +283,15 @@ def read_fan(
         "target_rpm": target_rpm,
         "control": control,
     }
+
+
+def _read_fan_manual(base: Path) -> bool | None:
+    """v9 F3: `pwm1_enable` (1 manual, 2 firmware; anything else unknown) on
+    the converted applesmc, else the older `fan1_manual` (0 / 1)."""
+    if (base / "pwm1_enable").exists():
+        return {1: True, 2: False}.get(read_int(base / "pwm1_enable"))
+    raw = read_int(base / "fan1_manual")
+    return None if raw is None else bool(raw)
 
 
 def read_fan_control(manual: bool | None, *, run_root: Path, procfs_root: Path) -> str | None:

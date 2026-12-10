@@ -33,6 +33,12 @@ var SATURATION_FRACTION = 0.95
 var SATURATION_PACKAGE_C = 80
 var SATURATION_SUSTAIN_S = 60
 
+// v9 F1 — lost fan control. "manual" = manual mode with no live mbpfan (the fan
+// may be stuck): critical. "smc" or unreadable = mbpfan is not in charge: warn,
+// unless the machine does not expect it (widget setting fanControlWarning).
+var FAN_STUCK_SUSTAIN_S = 10
+var FAN_UNMANAGED_SUSTAIN_S = 60
+
 var RANK = { normal: 0, warn: 1, critical: 2 }
 
 function isNum(v) {
@@ -130,6 +136,42 @@ function saturationLevel(tracker, snapshot) {
   return held !== null && held >= SATURATION_SUSTAIN_S ? "warn" : "normal"
 }
 
+// ---------------------------------------------------------------- v9 F1
+
+// The instantaneous state, one snapshot: "normal" | "warn" | "critical".
+// No fan reading => "normal" (the absence is shown as a dash).
+function fanControlNow(snapshot, expectDaemon) {
+  if (!isNum(read(snapshot, ["fan", "rpm"]))) return "normal"
+  var control = read(snapshot, ["fan", "control"])
+  if (control === "manual") return "critical"
+  if (control === "mbpfan" || expectDaemon === false) return "normal"
+  return "warn"
+}
+
+function newFanTracker() {
+  return { state: "normal", since: null, lastTs: null }
+}
+
+// Same run rules as trackSaturation(): stale data, a missing or backwards ts,
+// a gap, or a change of state starts the run again.
+function trackFanControl(prev, snapshot, live, expectDaemon) {
+  var ts = read(snapshot, ["ts"])
+  if (!isNum(ts)) return newFanTracker()
+  var state = live === true ? fanControlNow(snapshot, expectDaemon) : "normal"
+  if (state === "normal") return { state: state, since: null, lastTs: ts }
+  var p = prev || newFanTracker()
+  if (p.state === state && isNum(p.since) && isNum(p.lastTs) && ts >= p.lastTs && ts - p.lastTs <= STALE_AFTER_S)
+    return { state: state, since: p.since, lastTs: ts }
+  return { state: state, since: ts, lastTs: ts }
+}
+
+function fanControlLevel(tracker) {
+  var held = saturationHeldS(tracker)
+  if (held === null) return "normal"
+  var need = tracker.state === "critical" ? FAN_STUCK_SUSTAIN_S : FAN_UNMANAGED_SUSTAIN_S
+  return held >= need ? tracker.state : "normal"
+}
+
 // ---------------------------------------------------------------- v4 recovery
 
 // warn when local history has stopped (R-L4.1), UPower's battery reading
@@ -151,12 +193,13 @@ function worse(a, b) {
 
 // Worst level across every rule — drives the bar label colour. `tracker` is
 // the widget's saturation tracker (null => "cooling saturated" cannot fire).
-function worstLevel(snapshot, tracker) {
+function worstLevel(snapshot, tracker, fanTracker) {
   var worst = "normal"
   for (var metric in TABLE) worst = worse(worst, levelIn(snapshot, metric))
   worst = worse(worst, guardLevel(snapshot))
   worst = worse(worst, throttleLevel(snapshot))
   worst = worse(worst, saturationLevel(tracker || null, snapshot))
   worst = worse(worst, recoveryLevel(snapshot))
+  worst = worse(worst, fanControlLevel(fanTracker || null))
   return worst
 }

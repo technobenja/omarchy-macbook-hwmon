@@ -14,6 +14,8 @@ Column {
   // "normal" | "warn" — the widget's sustained "cooling saturated" rule (M7/S5),
   // which needs history this page does not keep.
   property string saturationLevel: "normal"
+  // "normal" | "warn" | "critical" — v9 F1, sustained, from the widget.
+  property string fanControlLevel: "normal"
   property color foreground: Color.foreground
   property color warnColor: Color.accent
   property color urgentColor: Color.urgent
@@ -170,7 +172,21 @@ Column {
     label: "Control"
     value: Format.fanControl(Format.get(page.snapshot, "fan.control"))
     foreground: page.foreground
+    valueColor: page.levelColor(page.fanControlLevel)
     fontFamily: page.fontFamily
+  }
+
+  Text {
+    visible: page.fanControlLevel !== "normal"
+    textFormat: Text.PlainText
+    width: parent.width
+    wrapMode: Text.WordWrap
+    text: page.fanControlLevel === "critical"
+      ? "Fan is in manual mode and nothing is driving it."
+      : "mbpfan is not controlling the fan."
+    color: page.levelColor(page.fanControlLevel)
+    font.family: page.fontFamily
+    font.pixelSize: Style.font.caption
   }
 
   Meter {

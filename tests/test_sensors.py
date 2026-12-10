@@ -194,6 +194,43 @@ class FanControlTests(TempRootTestCase):
         self.assertEqual(fan["target_rpm"], 4000)
 
 
+class ConvertedApplesmcTests(TempRootTestCase):
+    """v9 F3: the renamed fan files."""
+
+    def read(self) -> dict:
+        return sensors.read_fan(self.sysfs, run_root=self.run, procfs_root=self.procfs)
+
+    def test_firmware_mode(self) -> None:
+        fakefs.add_applesmc_converted(self.sysfs, index=3, pwm_enable=2, fan_target=1299)
+        fan = self.read()
+        self.assertIs(fan["manual"], False)
+        self.assertEqual(fan["control"], "smc")
+        self.assertEqual(fan["target_rpm"], 1299)
+        self.assertEqual(fan["rpm"], 1304)
+
+    def test_manual_with_live_mbpfan(self) -> None:
+        fakefs.add_applesmc_converted(self.sysfs, index=3, pwm_enable=1, fan_target=4000)
+        fakefs.write_mbpfan_pid(self.run, pid=4242)
+        fakefs.write_proc_comm(self.procfs, pid=4242, comm="mbpfan")
+        fan = self.read()
+        self.assertIs(fan["manual"], True)
+        self.assertEqual(fan["control"], "mbpfan")
+        self.assertEqual(fan["target_rpm"], 4000)
+
+    def test_manual_without_mbpfan(self) -> None:
+        fakefs.add_applesmc_converted(self.sysfs, index=3, pwm_enable=1)
+        self.assertEqual(self.read()["control"], "manual")
+
+    def test_unexpected_enable_values_are_unknown(self) -> None:
+        for n, value in enumerate((0, 3, "junk"), start=3):
+            sensors.clear_discovery_cache()
+            root = self.sysfs / str(n)
+            fakefs.add_applesmc_converted(root, index=3, pwm_enable=value)
+            fan = sensors.read_fan(root, run_root=self.run, procfs_root=self.procfs)
+            self.assertIsNone(fan["manual"], value)
+            self.assertIsNone(fan["control"], value)
+
+
 class BatteryTests(TempRootTestCase):
     def test_temp_is_deci_celsius(self) -> None:
         fakefs.add_power_supply(

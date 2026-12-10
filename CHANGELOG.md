@@ -4,6 +4,22 @@ Semver. The version lives in three places that must agree:
 `hwmon/__init__.py` (`__version__`), `plugin/techno.hwmon/manifest.json`
 (`version`), and this file.
 
+## 1.5.0 — 2026-12-09
+
+Linux 7.3 renamed the `applesmc` fan files (backported by some 7.2 kernels);
+fan mode and target read as unknown and nothing said so (spec v9). Schema
+unchanged.
+
+- The collector reads `pwm1_enable` / `fan1_target`, falling back to
+  `fan1_manual` / `fan1_output`.
+- New warning when mbpfan is not controlling the fan (after 60 s), and a
+  critical one when the fan is left in manual mode with nothing driving it
+  (after 10 s). Widget setting `fanControlWarning: false` silences the first.
+- `omarchy-shell techno.hwmon state` also reports `fan_control_level`.
+- `systemd/mbpfan-restore-auto.conf`: optional root drop-in that returns the
+  fan to the firmware however mbpfan ends. Not installed by `install.sh`.
+- `tools/fan_loadtest.py`: the before/after load test.
+
 ## 1.4.1 — 2026-09-26
 
 Header icon placement fix (owner feedback on 1.4.0's v8.1 icon; spec v8.1.1

@@ -103,6 +103,29 @@ def add_applesmc(
     return device
 
 
+def add_applesmc_converted(
+    sysfs_root: Path,
+    index: int,
+    *,
+    pwm_enable: int | str | None = 2,
+    fan_target: int | None = 1299,
+    fan_rpm: int = 1304,
+) -> Path:
+    """The Linux 7.3 applesmc layout: `name` and every attribute directly in
+    `hwmonN/`, with `pwm1_enable` and `fan1_target`."""
+    base = hwmon_class_dir(sysfs_root) / f"hwmon{index}"
+    base.mkdir(parents=True, exist_ok=True)
+    values = {
+        "name": "applesmc", "fan1_label": "Right Side  ", "fan1_input": fan_rpm,
+        "fan1_min": 1299, "fan1_max": 6199, "pwm1_enable": pwm_enable,
+        "fan1_target": fan_target, "temp1_label": "TA0P", "temp1_input": 41250,
+    }
+    for name, value in values.items():
+        if value is not None:
+            (base / name).write_text(f"{value}\n")
+    return base
+
+
 def add_bare_hwmon_no_name(sysfs_root: Path, index: int) -> Path:
     """A hwmon class entry with no `name` file anywhere reachable — must be
     silently skipped by discovery, never raise."""

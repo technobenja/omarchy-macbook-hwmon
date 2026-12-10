@@ -385,6 +385,32 @@ const HOT = { "fan.max_rpm": 6199, "cpu.package_c": 84, "cpu.throttle.recent": f
   eq("idle -> no caption under the icon", btn({ lit_until: now - 30 }).caption, "")
 }
 
+// ---------------------------------------------------------------- v9 fan control
+{
+  const run = (control, seconds, expect = true, live = true, extra = {}) => {
+    let tr = T.newFanTracker()
+    for (let ts = 100; ts <= 100 + seconds; ts++)
+      tr = T.trackFanControl(tr, snap(Object.assign({ ts, "fan.control": control }, extra)), live, expect)
+    return T.fanControlLevel(tr)
+  }
+  eq("F1 smc 59 s -> normal", run("smc", 59), "normal")
+  eq("F1 smc 60 s -> warn", run("smc", 60), "warn")
+  eq("F1 unknown 60 s -> warn", run(null, 60), "warn")
+  eq("F1 manual 9 s -> normal", run("manual", 9), "normal")
+  eq("F1 manual 10 s -> critical", run("manual", 10), "critical")
+  eq("F1 mbpfan stays normal", run("mbpfan", 120), "normal")
+  eq("F1 stale never raises", run("manual", 120, true, false), "normal")
+  eq("F1 daemon not expected: smc normal", run("smc", 120, false), "normal")
+  eq("F1 daemon not expected: manual still critical", run("manual", 10, false), "critical")
+  eq("F1 no fan reading -> normal", run("smc", 120, true, true, { "fan.rpm": null }), "normal")
+  let gap = T.trackFanControl(T.newFanTracker(), snap({ ts: 1, "fan.control": "smc" }), true, true)
+  gap = T.trackFanControl(gap, snap({ ts: 200, "fan.control": "smc" }), true, true)
+  eq("F1 a gap does not count as sustained", T.fanControlLevel(gap), "normal")
+  let tr = T.newFanTracker()
+  for (let ts = 1; ts <= 70; ts++) tr = T.trackFanControl(tr, snap({ ts, "fan.control": "smc" }), true, true)
+  eq("F1 reaches the bar's worst level", T.worstLevel(snap({ "fan.control": "smc" }), null, tr), "warn")
+}
+
 console.log(`${passed} passed, ${failures.length} failed`)
 for (const f of failures) console.log("FAIL " + f)
 process.exit(failures.length === 0 ? 0 : 1)
