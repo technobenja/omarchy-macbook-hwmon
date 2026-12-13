@@ -547,7 +547,7 @@ Panel {
           Button {
             visible: root.petState !== ""
             width: parent.width
-            text: root.petState === "on" ? "Bub: on  —  turn off" : "Bub: off  —  turn on"
+            text: root.petState === "on" ? "Ridge: on  —  turn off" : "Ridge: off  —  turn on"
             selected: root.petState === "on"
             bordered: true
             foreground: root.foreground

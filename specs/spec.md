@@ -1605,3 +1605,5 @@ separate, optional bar widget that is off unless enabled.
 - **AP2** Live: clicking turns the pet on (it appears in the bar and `omarchy plugin
   list` says enabled) and clicking again turns it off.
 - **AP3** Live: no `omarchy plugin list` runs while the popup is closed.
+
+- 2026-12-12: the pet widget is now named Ridge; the footer button says so (same plugin id).
