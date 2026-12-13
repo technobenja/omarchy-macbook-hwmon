@@ -10,7 +10,8 @@ A switch for the optional pet widget `techno.pet` (spec v10). Widget only; no
 schema or CLI change.
 
 - When the pet is installed, the popup has a footer button showing whether it is
-  on, which turns it on or off. Without it the popup is unchanged.
+  on, which turns it on or off. Without it the popup is unchanged. That widget is
+  not part of this repository, so for most installs nothing changes.
 
 ## 1.5.0 — 2026-12-09
 

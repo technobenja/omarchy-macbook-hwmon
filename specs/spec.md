@@ -1583,16 +1583,18 @@ Chromium was at about 47 % of a core in both.
 # v10 delta — 2026-12-12: a switch for the optional pet widget
 
 The owner: "there should be a button on the hwmon to turn bub on". `techno.pet` is a
-separate, optional bar widget that is off unless enabled.
+separate, optional bar widget that is off unless enabled. It is not part of this
+repository and is not published.
 
 ## ADDED
 
 - **P1** A footer row in the popup, below both pages, when the `techno.pet` plugin is
-  installed: its state ("Bub: off" / "Bub: on") and a button that switches it.
+  installed: its state ("Ridge: off" / "Ridge: on"; first drafted as "Bub") and a button that switches it.
 - **P2** Hidden unless installed: with no `techno.pet` in `omarchy plugin list`, the
   popup is exactly as in 1.5.0 (the contract the companion icon already follows).
 - **P3** The state is read by running `omarchy plugin list` when the popup opens and
-  shortly after a click. No timer, and nothing runs while the popup is closed.
+  shortly after a click. No polling timer (one single-shot re-read a second after a click), and nothing runs while
+  the popup is closed.
 - **P4** The switch runs `omarchy plugin enable techno.pet --section right --before
   techno.hwmon` or `omarchy plugin disable techno.pet`, as argv, no shell. hwmon does
   not install the pet and does not edit `shell.json` itself.
@@ -1607,3 +1609,8 @@ separate, optional bar widget that is off unless enabled.
 - **AP3** Live: no `omarchy plugin list` runs while the popup is closed.
 
 - 2026-12-12: the pet widget is now named Ridge; the footer button says so (same plugin id).
+
+## v10 AS EXECUTED — 2026-12-12: 1.6.0
+
+AP1 passes in `plugin/js_tests.mjs`. AP2: confirmed live by the owner. AP3: passed live, no
+`omarchy plugin list` process seen in 45 s with the popup closed; the same watch saw it on open.
