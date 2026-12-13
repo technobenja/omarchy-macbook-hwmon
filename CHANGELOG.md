@@ -4,6 +4,14 @@ Semver. The version lives in three places that must agree:
 `hwmon/__init__.py` (`__version__`), `plugin/techno.hwmon/manifest.json`
 (`version`), and this file.
 
+## 1.6.0 — 2026-12-12
+
+A switch for the optional pet widget `techno.pet` (spec v10). Widget only; no
+schema or CLI change.
+
+- When the pet is installed, the popup has a footer button showing whether it is
+  on, which turns it on or off. Without it the popup is unchanged.
+
 ## 1.5.0 — 2026-12-09
 
 Linux 7.3 renamed the `applesmc` fan files (backported by some 7.2 kernels);

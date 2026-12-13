@@ -25,6 +25,7 @@ function load(name) {
 const F = load("Format.js")
 const T = load("Thresholds.js")
 const FL = load("Flipper.js")
+const P = load("Pet.js")
 const FIXTURE_TEXT = fs.readFileSync(fixturePath, "utf8")
 const fixture = () => JSON.parse(FIXTURE_TEXT)
 
@@ -410,6 +411,15 @@ const HOT = { "fan.max_rpm": 6199, "cpu.package_c": 84, "cpu.throttle.recent": f
   for (let ts = 1; ts <= 70; ts++) tr = T.trackFanControl(tr, snap({ ts, "fan.control": "smc" }), true, true)
   eq("F1 reaches the bar's worst level", T.worstLevel(snap({ "fan.control": "smc" }), null, tr), "warn")
 }
+
+// v10 AP1: the pet switch
+eq("pet on", P.state("techno.pet   enabled   third-party bar-widget   Hardware Pet\n"), "on")
+eq("pet off", P.state("techno.vpn  enabled\ntechno.pet   disabled   third-party\n"), "off")
+eq("pet not installed", P.state("techno.vpn  enabled\n"), "")
+eq("pet: empty output", P.state(""), "")
+eq("pet: a longer id is not it", P.state("techno.petrol  enabled\n"), "")
+eq("pet switches off", P.command("on").join(" "), "omarchy plugin disable techno.pet")
+eq("pet switches on", P.command("off")[2], "enable")
 
 console.log(`${passed} passed, ${failures.length} failed`)
 for (const f of failures) console.log("FAIL " + f)

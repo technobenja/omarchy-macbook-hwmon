@@ -73,3 +73,7 @@ Use `../install.sh` — it validates, copies (never symlinks) into
 ```
 omarchy plugin validate plugin/techno.hwmon
 ```
+
+## Pet switch (v10)
+If the optional `techno.pet` widget is installed, the popup has a footer button that shows
+whether it is on and turns it on or off (`Pet.js`). Without the pet, nothing changes.

@@ -1579,3 +1579,29 @@ Chromium was at about 47 % of a core in both.
   seen; the `systemd-sleep` fallback is not needed.
 - **Row 6 passed** (package temperature): after the second wake, under 63 °C, target
   held 1299. Still open: rows 8 and 11.
+
+# v10 delta — 2026-12-12: a switch for the optional pet widget
+
+The owner: "there should be a button on the hwmon to turn bub on". `techno.pet` is a
+separate, optional bar widget that is off unless enabled.
+
+## ADDED
+
+- **P1** A footer row in the popup, below both pages, when the `techno.pet` plugin is
+  installed: its state ("Bub: off" / "Bub: on") and a button that switches it.
+- **P2** Hidden unless installed: with no `techno.pet` in `omarchy plugin list`, the
+  popup is exactly as in 1.5.0 (the contract the companion icon already follows).
+- **P3** The state is read by running `omarchy plugin list` when the popup opens and
+  shortly after a click. No timer, and nothing runs while the popup is closed.
+- **P4** The switch runs `omarchy plugin enable techno.pet --section right --before
+  techno.hwmon` or `omarchy plugin disable techno.pet`, as argv, no shell. hwmon does
+  not install the pet and does not edit `shell.json` itself.
+- Mouse only: the popup's keyboard stops (v8.1.1) are unchanged.
+
+## Acceptance (each with its control)
+- **AP1** `Pet.js`: a list with the pet enabled / disabled gives "on" / "off"; a list
+  without it, empty output and another plugin whose id merely starts with `techno.pet`
+  give "" (hidden).
+- **AP2** Live: clicking turns the pet on (it appears in the bar and `omarchy plugin
+  list` says enabled) and clicking again turns it off.
+- **AP3** Live: no `omarchy plugin list` runs while the popup is closed.

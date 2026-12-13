@@ -7,6 +7,7 @@ import qs.Ui
 import "Format.js" as Format
 import "Thresholds.js" as Thresholds
 import "Flipper.js" as Flipper
+import "Pet.js" as Pet
 
 // techno.hwmon — bar label "<cpu package °> <fan krpm>" plus a two-page popup
 // (Hardware, System). Reads the snapshot hwmon.service writes to
@@ -134,6 +135,28 @@ Panel {
     running: false
   }
 
+  // v10: the optional pet widget's switch. Asked only when the popup opens and
+  // just after a click; nothing runs while it is closed.
+  property string petState: ""
+
+  Process {
+    id: petList
+    command: ["omarchy", "plugin", "list"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root.petState = Pet.state(text)
+    }
+  }
+
+  Timer { id: petRecheck; interval: 1000; onTriggered: if (!petList.running) petList.running = true }
+
+  function switchPet() {
+    if (root.petState === "" || petRecheck.running) return
+    // detached: switching reflows the bar, which may rebuild this widget
+    Quickshell.execDetached(Pet.command(root.petState))
+    petRecheck.restart()
+  }
+
   Process {
     id: uidProc
     command: ["id", "-u"]
@@ -195,6 +218,7 @@ Panel {
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
 
   onOpenedChanged: if (opened) {
+    if (!petList.running) petList.running = true
     cursorActive = false
     pageIndex = 0
     iconFocused = false
@@ -512,6 +536,25 @@ Panel {
             snapshot: root.snapshot
             foreground: root.foreground
             fontFamily: root.fontFamily
+          }
+
+          // ---------- v10: pet switch (only when the pet is installed) ----------
+          PanelSeparator {
+            visible: root.petState !== ""
+            foreground: root.foreground
+          }
+
+          Button {
+            visible: root.petState !== ""
+            width: parent.width
+            text: root.petState === "on" ? "Bub: on  —  turn off" : "Bub: off  —  turn on"
+            selected: root.petState === "on"
+            bordered: true
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            fontSize: Style.font.bodySmall
+            verticalPadding: Style.spacing.controlPaddingY
+            onClicked: root.switchPet()
           }
         }
       }
